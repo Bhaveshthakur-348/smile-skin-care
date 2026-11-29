@@ -14,7 +14,8 @@
     "lint": "npm run lint --workspace @smile/web",
     "db:migrate": "npm run db:migrate --workspace @smile/api",
     "admin:create": "npm run admin:create --workspace @smile/api",
-    "deploy:api": "npm run deploy --workspace @smile/api"
+    "deploy": "node scripts/deploy.mjs",
+    "deploy:demo": "node scripts/deploy.mjs demo"
   },
   "engines": {
     "node": ">=20"

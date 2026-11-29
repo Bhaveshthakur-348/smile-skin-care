@@ -5,6 +5,8 @@ import type { ClinicConfig, StaffUser } from "@smile/shared";
 export interface Env {
   CACHE: KVNamespace;
   MEDIA: R2Bucket;
+  /** The pre-built website (apps/web/out), served by Cloudflare before the Worker runs. */
+  ASSETS?: Fetcher;
 
   DEFAULT_CLINIC?: string;
   CORS_ORIGINS?: string;

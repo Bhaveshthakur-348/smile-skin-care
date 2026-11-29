@@ -1,15 +1,25 @@
-# Cloudflare Worker for every clinic. One deploy updates all clinics.
+# ONE Cloudflare Worker serves everything for every clinic:
+#   /api/*      → the API (src/index.ts)
+#   everything  → the pre-built website from apps/web/out (static files, served from the CDN)
+# Same address for site and API = no CORS, and the staff login cookie just works.
 # Docs: https://developers.cloudflare.com/workers/wrangler/configuration/
-name = "smile-skin-care-api"
+name = "smile-skin-care"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
 
-# Serve /api/* on each clinic's domain (same origin as the site → no CORS, cookies just work).
-# Uncomment and add one line per clinic domain after the domain is on Cloudflare.
+# The website. Build it first (npm run deploy does this for you).
+[assets]
+directory = "../web/out"
+binding = "ASSETS"
+not_found_handling = "404-page"
+# Only API requests run Worker code; pages and images are served straight from the CDN.
+run_worker_first = ["/api/*"]
+
+# Custom domains, once a clinic's domain is on Cloudflare. One line per domain.
 # routes = [
-#   { pattern = "smileskincare.in/api/*", zone_name = "smileskincare.in" },
-#   { pattern = "www.smileskincare.in/api/*", zone_name = "smileskincare.in" },
+#   { pattern = "smileskincare.in", custom_domain = true },
+#   { pattern = "www.smileskincare.in", custom_domain = true },
 # ]
 
 [vars]
@@ -37,3 +47,16 @@ crons = ["30 12 * * *", "30 20 * * *"]
 
 [observability]
 enabled = true
+
+# ---------------------------------------------------------------------------
+# Demo copy: the website only, running on in-browser sample data.
+# No database, storage or secrets needed. Deploy with: npm run deploy:demo
+# ---------------------------------------------------------------------------
+[env.demo]
+name = "smile-skin-care-demo"
+
+[env.demo.vars]
+DEFAULT_CLINIC = "smile"
+
+[env.demo.triggers]
+crons = []

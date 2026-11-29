@@ -4,7 +4,7 @@ One codebase, one database per clinic, free tiers to start.
 
 | Part | Tech | Runs on |
 | --- | --- | --- |
-| Patient website + staff dashboard | Next.js 16 (static export), shadcn/ui, Tailwind v4, TanStack Query | Cloudflare Pages |
+| Patient website + staff dashboard | Next.js 16 (static export), shadcn/ui, Tailwind v4, TanStack Query | Cloudflare Workers (static assets) |
 | API, cron jobs, WhatsApp webhook | Hono on Cloudflare Workers | Cloudflare Workers |
 | Data | Neon Postgres (one DB per clinic) | Neon |
 | Photos, gallery, backups | R2 | Cloudflare |
@@ -61,37 +61,41 @@ with the same rules as the real one. Staff login at `/admin/` is **admin / admin
 
 ## Deploy
 
-### Worker (once, then on every push)
+One Cloudflare Worker serves **both** the website (static files from `apps/web/out`) and the API (`/api/*`).
+Because they share one address, there is no CORS and the staff login cookie just works, even on a free
+`*.workers.dev` link.
+
+### Demo copy (no backend, sample data in the browser)
+```powershell
+npx wrangler login
+npm run deploy:demo
+```
+This deploys the Worker `smile-skin-care-demo` at `https://smile-skin-care-demo.<your-subdomain>.workers.dev`.
+
+### Real site (once)
 ```powershell
 cd apps/api
-npx wrangler login
 npx wrangler kv namespace create CACHE        # paste the id into wrangler.toml
-npx wrangler r2 bucket create smile-skin-care-media
+npx wrangler r2 bucket create smile-skin-care-media   # enable R2 in the dashboard first
 npx wrangler secret put DB_URL_SMILE
-npx wrangler secret put TURNSTILE_SECRET
-npx wrangler secret put WHATSAPP_TOKEN
-npx wrangler secret put WHATSAPP_APP_SECRET
-npx wrangler secret put WHATSAPP_VERIFY_TOKEN
-npx wrangler secret put WA_PHONE_ID_SMILE
+npx wrangler secret put TURNSTILE_SECRET      # optional
+npx wrangler secret put WHATSAPP_TOKEN        # optional, later
+npx wrangler secret put WHATSAPP_APP_SECRET   # optional, later
+npx wrangler secret put WHATSAPP_VERIFY_TOKEN # optional, later
+npx wrangler secret put WA_PHONE_ID_SMILE     # optional, later
+cd ../..
 npm run deploy
 ```
-Then uncomment `routes` in `wrangler.toml` so `yourdomain/api/*` goes to the Worker. The site and API
-share one domain, so no CORS is needed and the login cookie stays first-party.
-
-### Website (Cloudflare Pages)
-Connect the GitHub repo and set:
-- Build command: `npm run build`
-- Output directory: `apps/web/out`
-- Environment variables: `NEXT_PUBLIC_CLINIC_ID=smile`, `NEXT_PUBLIC_API_MODE=live`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY=…`
-
-There is one Pages project per clinic, all from the same repo, so one `git push` updates every clinic.
+`npm run deploy` builds the website in live mode and uploads site and API together. For your own
+domain, uncomment `routes` in `apps/api/wrangler.toml` and run it again.
 
 ## Add a new clinic
 
 1. Add an entry in `packages/shared/src/clinics.ts` (id, domains, name, doctor, slots, colours…).
 2. Create a Neon DB (0.25 CU is plenty) and run `npx wrangler secret put DB_URL_<ID>`.
 3. Run `npm run db:migrate -- <id>` and `npm run admin:create -- <id> <username> "<Name>"`.
-4. Create a Pages project with `NEXT_PUBLIC_CLINIC_ID=<id>`, add the domain, and add the Worker route.
+4. Add the clinic's domain to `routes` in `apps/api/wrangler.toml` and run `npm run deploy`.
+   (The website build is per clinic: set `NEXT_PUBLIC_CLINIC_ID=<id>` when building that clinic's copy.)
 5. Test a booking end to end.
 
 ## WhatsApp templates (create in WhatsApp Manager, language `en`)
