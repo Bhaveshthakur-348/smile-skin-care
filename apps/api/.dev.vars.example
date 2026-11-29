@@ -1,0 +1,16 @@
+# Copy to .dev.vars for `wrangler dev`. In production set each with:
+#   npx wrangler secret put <NAME>
+
+# One Neon connection string per clinic: DB_URL_<CLINIC ID IN UPPERCASE>
+DB_URL_SMILE="postgresql://user:password@ep-xxxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require"
+
+# Cloudflare Turnstile secret. Leave empty locally to skip the spam check.
+# Test secret that always passes: 1x0000000000000000000000000000000AA
+TURNSTILE_SECRET=""
+
+# WhatsApp Cloud API (Meta). Leave WHATSAPP_TOKEN empty to log messages instead of sending.
+WHATSAPP_TOKEN=""
+WHATSAPP_APP_SECRET=""
+WHATSAPP_VERIFY_TOKEN="choose-any-random-string"
+# Phone number id per clinic: WA_PHONE_ID_<CLINIC ID IN UPPERCASE>
+WA_PHONE_ID_SMILE=""

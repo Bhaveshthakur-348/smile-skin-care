@@ -1,0 +1,39 @@
+# Cloudflare Worker for every clinic. One deploy updates all clinics.
+# Docs: https://developers.cloudflare.com/workers/wrangler/configuration/
+name = "smile-skin-care-api"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Serve /api/* on each clinic's domain (same origin as the site → no CORS, cookies just work).
+# Uncomment and add one line per clinic domain after the domain is on Cloudflare.
+# routes = [
+#   { pattern = "smileskincare.in/api/*", zone_name = "smileskincare.in" },
+#   { pattern = "www.smileskincare.in/api/*", zone_name = "smileskincare.in" },
+# ]
+
+[vars]
+# Clinic used when the host is unknown (local dev, *.workers.dev).
+DEFAULT_CLINIC = "smile"
+# Browser origins allowed to call the API cross-origin (local dev only).
+CORS_ORIGINS = "http://localhost:3000"
+WA_TEMPLATE_LANG = "en"
+
+# KV: dashboard change signal, availability cache, sessions, rate limits.
+# Create with: npx wrangler kv namespace create CACHE  → paste the id here.
+[[kv_namespaces]]
+binding = "CACHE"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+# R2: patient photos (served only to logged-in staff), gallery images, DB backups.
+# Create with: npx wrangler r2 bucket create smile-skin-care-media
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "smile-skin-care-media"
+
+[triggers]
+# Times are UTC. 12:30 UTC = 6:00 PM IST (reminders), 20:30 UTC = 2:00 AM IST (backup).
+crons = ["30 12 * * *", "30 20 * * *"]
+
+[observability]
+enabled = true

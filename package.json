@@ -1,0 +1,26 @@
+{
+  "name": "smile-skin-care",
+  "private": true,
+  "description": "Multi-clinic dermatology booking platform: Next.js site + admin (Cloudflare Pages) and API (Cloudflare Worker + Neon).",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @smile/web",
+    "dev:api": "npm run dev --workspace @smile/api",
+    "build": "npm run build --workspace @smile/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspace @smile/web",
+    "db:migrate": "npm run db:migrate --workspace @smile/api",
+    "admin:create": "npm run admin:create --workspace @smile/api",
+    "deploy:api": "npm run deploy --workspace @smile/api"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261127.1": true
+  }
+}
