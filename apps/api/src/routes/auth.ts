@@ -12,6 +12,7 @@ import {
   createSession,
   deleteSession,
   hashPassword,
+  needsRehash,
   sessionCookieOptions,
   verifyPassword,
 } from "../lib/auth";
@@ -38,6 +39,15 @@ authRoutes.post("/login", async (c) => {
     ? await verifyPassword(password, String(row.password_hash))
     : (await verifyPassword(password, await (dummyHash ??= hashPassword("dummy"))), false);
   if (!row || !ok) throw new ApiError(401, "invalid_credentials", "Wrong username or password");
+
+  // Hash made with an older round count (e.g. after a plan change)? Upgrade it
+  // now that we know the password, without making the user wait.
+  if (needsRehash(String(row.password_hash))) {
+    const sql = c.get("sql");
+    c.executionCtx.waitUntil(
+      hashPassword(password).then((hash) => sql`UPDATE staff_users SET password_hash = ${hash} WHERE id = ${row.id}`),
+    );
+  }
 
   const user: StaffUser = { id: String(row.id), username: String(row.username), name: String(row.name) };
   const sid = await createSession(c.env, { clinicId: clinic.id, user });

@@ -30,10 +30,10 @@ CORS_ORIGINS = "http://localhost:3000"
 WA_TEMPLATE_LANG = "en"
 
 # KV: dashboard change signal, availability cache, sessions, rate limits.
-# Create with: npx wrangler kv namespace create CACHE  → paste the id here.
+# Created with: npx wrangler kv namespace create CACHE
 [[kv_namespaces]]
 binding = "CACHE"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "09469c343cc54757a4af95c87e41565f"
 
 # R2: patient photos (served only to logged-in staff), gallery images, DB backups.
 # Create with: npx wrangler r2 bucket create smile-skin-care-media
