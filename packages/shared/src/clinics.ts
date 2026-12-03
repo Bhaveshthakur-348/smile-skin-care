@@ -110,7 +110,7 @@ export const CLINICS: Record<string, ClinicConfig> = {
     },
     contact: {
       phone: "+91 98765 43210",
-      whatsapp: "919876543210",
+      whatsapp: "917722927528",
       email: "hello@smileskincare.in",
       address: "2nd Floor, Example Plaza, MG Road, Pune 411001",
       mapEmbedUrl: "https://www.google.com/maps?q=MG+Road+Pune&output=embed",

@@ -42,7 +42,7 @@ const EDGE = "max(1rem, calc((100vw - 72rem) / 2 + 1.5rem))";
 
 /** Card sizes as CSS variables so a card and its fixed-width layers always agree. */
 const TRACK_SIZES =
-  "[--card-h:30rem] [--card-open:min(calc(100vw-2rem),48rem)] [--card:min(78vw,20rem)] md:[--card-h:34rem]";
+  "[--card-h:27rem] [--card-open:min(calc(100vw-2rem),48rem)] [--card:min(78vw,20rem)] md:[--card-h:30rem]";
 
 export function TreatmentShowcase() {
   const { data, isPending, isError } = useShowcase();
