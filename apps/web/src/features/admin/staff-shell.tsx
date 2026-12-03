@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, Images, LogOut } from "lucide-react";
+import { CalendarDays, Images, LayoutPanelLeft, LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 
 const NAV = [
   { href: "/admin/", label: "Appointments", icon: CalendarDays },
+  { href: "/admin/showcase/", label: "Home cards", icon: LayoutPanelLeft },
   { href: "/admin/gallery/", label: "Gallery", icon: Images },
 ];
 

@@ -8,13 +8,23 @@ import {
   galleryUploadSchema,
   isISODate,
   rescheduleSchema,
+  showcaseReorderSchema,
+  showcaseSchema,
   statusUpdateSchema,
   todayIST,
   type ChangesResponse,
 } from "@smile/shared";
 import type { AppEnv } from "../env";
 import { ApiError, notFound, parse } from "../lib/errors";
-import { getLastChange, markChanged } from "../lib/cache";
+import { clearShowcaseCache, getLastChange, markChanged } from "../lib/cache";
+import {
+  createShowcase,
+  deleteShowcase,
+  getShowcaseRow,
+  listShowcase,
+  reorderShowcase,
+  updateShowcase,
+} from "../services/showcase";
 import { assertValidImage, fileField, putImage, serveObject } from "../lib/media";
 import { sendUpdate, slotText } from "../lib/whatsapp";
 import { getAppointmentRow, listAppointments, reschedule, updateStatus } from "../services/appointments";
@@ -114,5 +124,92 @@ adminRoutes.delete("/gallery/:id", async (c) => {
   const rows = await c.get("sql")`DELETE FROM gallery_items WHERE id = ${id} RETURNING before_key, after_key`;
   if (!rows[0]) throw notFound("Gallery item");
   await c.env.MEDIA.delete([String(rows[0].before_key), String(rows[0].after_key)]);
+  return c.body(null, 204);
+});
+
+// ---------- home page showcase cards ----------
+//
+// Create and update use multipart/form-data:
+//   data         JSON matching `showcaseSchema` (the card's text)
+//   image        optional new background photo
+//   removeImage  "1" to drop the current photo (update only)
+
+/** Read and validate a showcase form: the card text plus an optional photo. */
+async function readShowcaseForm(form: FormData) {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(String(form.get("data") ?? ""));
+  } catch {
+    throw new ApiError(400, "validation_error", "Card details are missing");
+  }
+  const data = parse(showcaseSchema, raw);
+  const image = fileField(form, "image");
+  if (image) assertValidImage(image, "image");
+  return { data, image, removeImage: form.get("removeImage") === "1" };
+}
+
+/** GET /api/admin/showcase → every card, including hidden ones. */
+adminRoutes.get("/showcase", async (c) => {
+  c.header("Cache-Control", "no-store");
+  return c.json(await listShowcase(c.get("sql"), false));
+});
+
+/** POST /api/admin/showcase (multipart) → creates a card at the end of its row. */
+adminRoutes.post("/showcase", async (c) => {
+  const clinic = c.get("clinic");
+  const { data, image } = await readShowcaseForm(await c.req.formData());
+
+  const imageKey = image ? await putImage(c.env, clinic.id, "showcase", image) : null;
+  try {
+    const card = await createShowcase(c.get("sql"), data, imageKey);
+    c.executionCtx.waitUntil(clearShowcaseCache(c.env, clinic.id));
+    return c.json(card, 201);
+  } catch (err) {
+    if (imageKey) c.executionCtx.waitUntil(c.env.MEDIA.delete(imageKey));
+    throw err;
+  }
+});
+
+/** PATCH /api/admin/showcase/:id (multipart) → updates text, and replaces or removes the photo. */
+adminRoutes.patch("/showcase/:id", async (c) => {
+  const clinic = c.get("clinic");
+  const sql = c.get("sql");
+  const id = c.req.param("id");
+  const { data, image, removeImage } = await readShowcaseForm(await c.req.formData());
+  const oldKey = (await getShowcaseRow(sql, id)).image_key as string | null;
+
+  // undefined = keep the photo, null = remove it, string = the new photo.
+  const newKey = image ? await putImage(c.env, clinic.id, "showcase", image) : removeImage ? null : undefined;
+  let card;
+  try {
+    card = await updateShowcase(sql, id, data, newKey);
+  } catch (err) {
+    if (newKey) c.executionCtx.waitUntil(c.env.MEDIA.delete(newKey));
+    throw err;
+  }
+
+  const jobs: Promise<unknown>[] = [clearShowcaseCache(c.env, clinic.id)];
+  // The old photo is no longer used once it was replaced or removed.
+  if (oldKey && newKey !== undefined) jobs.push(c.env.MEDIA.delete(oldKey));
+  c.executionCtx.waitUntil(Promise.all(jobs));
+  return c.json(card);
+});
+
+/** DELETE /api/admin/showcase/:id → removes the card and its photo. */
+adminRoutes.delete("/showcase/:id", async (c) => {
+  const clinic = c.get("clinic");
+  const imageKey = await deleteShowcase(c.get("sql"), c.req.param("id"));
+  c.executionCtx.waitUntil(
+    Promise.all([clearShowcaseCache(c.env, clinic.id), imageKey ? c.env.MEDIA.delete(imageKey) : null]),
+  );
+  return c.body(null, 204);
+});
+
+/** POST /api/admin/showcase/reorder { kind, ids } → saves the left-to-right order of one row. */
+adminRoutes.post("/showcase/reorder", async (c) => {
+  const clinic = c.get("clinic");
+  const { kind, ids } = parse(showcaseReorderSchema, await c.req.json().catch(() => ({})));
+  await reorderShowcase(c.get("sql"), kind, ids);
+  c.executionCtx.waitUntil(clearShowcaseCache(c.env, clinic.id));
   return c.body(null, 204);
 });

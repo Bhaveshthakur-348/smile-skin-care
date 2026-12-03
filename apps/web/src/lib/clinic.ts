@@ -8,3 +8,12 @@ import { DEFAULT_CLINIC_ID, getClinic } from "@smile/shared";
  * One Cloudflare Pages project per clinic, all built from the same repo.
  */
 export const clinic = getClinic(process.env.NEXT_PUBLIC_CLINIC_ID || DEFAULT_CLINIC_ID);
+
+/** "Dr. A. Sharma" → "AS": shown in round avatars where there is no photo. */
+export const doctorInitials = clinic.doctor.name
+  .replace(/^Dr\.?\s*/i, "")
+  .split(/\s+/)
+  .map((part) => part[0])
+  .join("")
+  .slice(0, 2)
+  .toUpperCase();

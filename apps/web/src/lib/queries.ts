@@ -11,6 +11,8 @@ import { api } from "@/lib/api";
 export const keys = {
   availability: (date: string) => ["availability", date] as const,
   gallery: ["gallery"] as const,
+  showcase: ["showcase"] as const,
+  adminShowcase: ["showcase", "admin"] as const,
   me: ["me"] as const,
   changes: ["changes"] as const,
   appointments: (date: string) => ["appointments", date] as const,
@@ -37,7 +39,17 @@ export function useGallery() {
   return useQuery({ queryKey: keys.gallery, queryFn: api.getGallery, staleTime: 5 * 60_000 });
 }
 
+/** Home page cards. Cached for 5 minutes; staff edits invalidate it right away. */
+export function useShowcase() {
+  return useQuery({ queryKey: keys.showcase, queryFn: api.getShowcase, staleTime: 5 * 60_000 });
+}
+
 // ---------- staff ----------
+
+/** Every home page card, hidden ones included, for the dashboard editor. */
+export function useAdminShowcase() {
+  return useQuery({ queryKey: keys.adminShowcase, queryFn: api.listShowcaseAdmin });
+}
 
 export function useMe() {
   return useQuery({ queryKey: keys.me, queryFn: api.me, retry: false, staleTime: 5 * 60_000 });

@@ -2,10 +2,18 @@
  * Public endpoints used by the patient website (no login).
  */
 import { Hono } from "hono";
-import { bookingSchema, isISODate, type BookingResponse, type GalleryItem } from "@smile/shared";
+import { bookingSchema, isISODate, type BookingResponse, type GalleryItem, type ShowcaseCard } from "@smile/shared";
 import type { AppEnv } from "../env";
 import { ApiError, parse } from "../lib/errors";
-import { getCachedAvailability, markChanged, putCachedAvailability, rateLimit } from "../lib/cache";
+import {
+  getCachedAvailability,
+  getCachedShowcase,
+  markChanged,
+  putCachedAvailability,
+  putCachedShowcase,
+  rateLimit,
+} from "../lib/cache";
+import { listShowcase } from "../services/showcase";
 import { assertHuman } from "../lib/turnstile";
 import { assertValidImage, fileField, putImage, serveObject } from "../lib/media";
 import { sendBookingConfirmation } from "../lib/whatsapp";
@@ -83,6 +91,30 @@ publicRoutes.get("/gallery", async (c) => {
   }));
   c.header("Cache-Control", "public, max-age=60, s-maxage=300");
   return c.json(items);
+});
+
+/**
+ * GET /api/showcase → published home page cards, in display order.
+ * Served from KV (cleared on every staff edit), so visitors don't wake Neon.
+ */
+publicRoutes.get("/showcase", async (c) => {
+  const clinic = c.get("clinic");
+  let cards = await getCachedShowcase<ShowcaseCard[]>(c.env, clinic.id);
+  if (!cards) {
+    cards = await listShowcase(c.get("sql"), true);
+    c.executionCtx.waitUntil(putCachedShowcase(c.env, clinic.id, cards));
+  }
+  c.header("Cache-Control", "public, max-age=60");
+  return c.json(cards);
+});
+
+/** GET /api/media/showcase/:file → a home page card photo (public). */
+publicRoutes.get("/media/showcase/:file", async (c) => {
+  const file = c.req.param("file");
+  if (!/^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(file)) throw new ApiError(404, "not_found", "Image not found");
+  const res = await serveObject(c.env, `${c.get("clinic").id}/showcase/${file}`, "public, max-age=31536000, immutable");
+  if (!res) throw new ApiError(404, "not_found", "Image not found");
+  return res;
 });
 
 /** GET /api/media/:file → a PUBLIC gallery image. Patient photos are not reachable here. */

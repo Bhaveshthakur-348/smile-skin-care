@@ -14,7 +14,7 @@ export function SiteHeader() {
         </Link>
 
         <nav aria-label="Main" className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
-          <Link href="/#treatments" className="hover:text-foreground">Treatments</Link>
+          <Link href="/#specialties" className="hover:text-foreground">Treatments</Link>
           <Link href="/#doctor" className="hover:text-foreground">Doctor</Link>
           <Link href="/#results" className="hover:text-foreground">Results</Link>
           <Link href="/#visit" className="hover:text-foreground">Visit</Link>

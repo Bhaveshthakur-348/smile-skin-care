@@ -11,16 +11,21 @@ import {
   addDays,
   bookingSchema,
   loginSchema,
+  showcaseReorderSchema,
+  showcaseSchema,
   todayIST,
   validatePhoto,
   weekdayOf,
   type Appointment,
   type AppointmentStatus,
   type GalleryItem,
+  type ShowcaseCard,
+  type ShowcaseData,
   type SlotId,
   type StaffUser,
 } from "@smile/shared";
 import { clinic } from "@/lib/clinic";
+import { starterShowcaseInputs } from "@/lib/showcase";
 import { ApiError, type Api } from "./types";
 
 const STORAGE_KEY = "smile-mock-v1";
@@ -29,6 +34,7 @@ const MOCK_USER: StaffUser = { id: "u1", username: "admin", name: "Front Desk" }
 interface MockDb {
   appointments: Appointment[];
   gallery: GalleryItem[];
+  showcase: ShowcaseCard[];
   loggedIn: boolean;
   lastChange: number;
 }
@@ -45,7 +51,11 @@ function load(): MockDb {
   if (db) return db;
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) return (db = JSON.parse(saved) as MockDb);
+    if (saved) {
+      db = JSON.parse(saved) as MockDb;
+      db.showcase ??= seedShowcase();
+      return db;
+    }
   } catch {
     // Private mode / blocked storage: fall through to fresh seed data.
   }
@@ -90,8 +100,44 @@ function seed(): MockDb {
     };
   });
 
-  return { appointments, gallery: seedGallery(), loggedIn: false, lastChange: Date.now() };
+  return { appointments, gallery: seedGallery(), showcase: seedShowcase(), loggedIn: false, lastChange: Date.now() };
 }
+
+/** The demo starts with the clinic's starter cards (no photos), all published. */
+function seedShowcase(): ShowcaseCard[] {
+  const now = new Date().toISOString();
+  const position: Record<string, number> = {};
+  return starterShowcaseInputs().map((input) => {
+    const data = showcaseSchema.parse(input);
+    position[data.kind] = (position[data.kind] ?? -1) + 1;
+    return { ...data, id: crypto.randomUUID(), imageUrl: null, position: position[data.kind]!, updatedAt: now };
+  });
+}
+
+/** Same rules as the Worker: validate the card text and the photo. */
+function parseShowcase(input: unknown, image?: File): ShowcaseData {
+  const parsed = showcaseSchema.safeParse(input);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0]!;
+    throw new ApiError(400, "validation_error", issue.message, { [String(issue.path[0])]: issue.message });
+  }
+  if (image) {
+    const problem = validatePhoto(image);
+    if (problem) throw new ApiError(400, "invalid_image", problem, { image: problem });
+  }
+  return parsed.data;
+}
+
+function toDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new ApiError(400, "invalid_image", "Couldn't read that photo", { image: "Couldn't read that photo" }));
+    reader.readAsDataURL(file);
+  });
+}
+
+const byDisplayOrder =(a: ShowcaseCard, b: ShowcaseCard) => a.kind.localeCompare(b.kind) || a.position - b.position;
 
 /** Soft gradient placeholders so the gallery has something to show in the demo. */
 function seedGallery(): GalleryItem[] {
@@ -192,6 +238,11 @@ export const mockApi: Api = {
     return load().gallery;
   },
 
+  async getShowcase() {
+    await delay(200);
+    return load().showcase.filter((c) => c.published).sort(byDisplayOrder).map((c) => ({ ...c }));
+  },
+
   async login(input) {
     await delay(400);
     const { username, password } = loginSchema.parse(input);
@@ -284,6 +335,58 @@ export const mockApi: Api = {
     requireLogin();
     const g = load();
     g.gallery = g.gallery.filter((i) => i.id !== id);
+    save(false);
+  },
+
+  async listShowcaseAdmin() {
+    await delay(200);
+    requireLogin();
+    return [...load().showcase].sort(byDisplayOrder).map((c) => ({ ...c }));
+  },
+
+  async saveShowcase({ id, data: input, image, removeImage }) {
+    await delay(500);
+    requireLogin();
+    const data = parseShowcase(input, image);
+    const g = load();
+    // Card photos are already compressed (~100–300 KB), so they're kept as data URLs and
+    // survive reloads. If localStorage fills up, save() keeps working from memory.
+    const newImage = image ? await toDataUrl(image) : undefined;
+    const now = new Date().toISOString();
+
+    if (!id) {
+      const position = Math.max(-1, ...g.showcase.filter((c) => c.kind === data.kind).map((c) => c.position)) + 1;
+      const card: ShowcaseCard = { ...data, id: crypto.randomUUID(), imageUrl: newImage ?? null, position, updatedAt: now };
+      g.showcase.push(card);
+      save(false);
+      return { ...card };
+    }
+
+    const card = g.showcase.find((c) => c.id === id);
+    if (!card) throw new ApiError(404, "not_found", "Card not found");
+    Object.assign(card, data, { updatedAt: now });
+    if (newImage) card.imageUrl = newImage;
+    else if (removeImage) card.imageUrl = null;
+    save(false);
+    return { ...card };
+  },
+
+  async deleteShowcase(id) {
+    await delay(300);
+    requireLogin();
+    const g = load();
+    g.showcase = g.showcase.filter((c) => c.id !== id);
+    save(false);
+  },
+
+  async reorderShowcase(kind, ids) {
+    await delay(200);
+    requireLogin();
+    showcaseReorderSchema.parse({ kind, ids });
+    ids.forEach((cardId, index) => {
+      const card = load().showcase.find((c) => c.id === cardId && c.kind === kind);
+      if (card) card.position = index;
+    });
     save(false);
   },
 };

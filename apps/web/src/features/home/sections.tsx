@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Droplet, Heart, MapPin, MessageCircle, Phone, Scissors, Shield, Sparkles, Sun, type LucideIcon } from "lucide-react";
 import type { ServiceConfig } from "@smile/shared";
 import { Button } from "@/components/ui/button";
-import { clinic } from "@/lib/clinic";
+import { clinic, doctorInitials } from "@/lib/clinic";
 import { NextSlots } from "./next-slots";
 
 const ICONS: Record<ServiceConfig["icon"], LucideIcon> = {
@@ -80,7 +80,6 @@ export function Treatments() {
 
 export function Doctor() {
   const { doctor } = clinic;
-  const initials = doctor.name.replace(/^Dr\.?\s*/i, "").split(/\s+/).map((p) => p[0]).join("").slice(0, 2);
   return (
     <section id="doctor" className="scroll-mt-20 bg-secondary/60">
       <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-16 sm:px-6 md:grid-cols-[auto_1fr] md:gap-14 md:py-20">
@@ -88,7 +87,7 @@ export function Doctor() {
           aria-hidden
           className="flex size-36 items-center justify-center rounded-full bg-background font-heading text-5xl font-semibold text-primary md:size-48 md:text-6xl"
         >
-          {initials}
+          {doctorInitials}
         </div>
         <div className="max-w-2xl">
           <h2 className="text-3xl font-semibold">{doctor.name}</h2>

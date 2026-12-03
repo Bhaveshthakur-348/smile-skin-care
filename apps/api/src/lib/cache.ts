@@ -51,3 +51,24 @@ export async function rateLimit(env: Env, key: string, limit: number, windowSeco
   await env.CACHE.put(fullKey, String(count + 1), { expirationTtl: Math.max(60, windowSeconds) });
   return true;
 }
+
+/*
+ * `showcase:<clinic>` caches the published home page cards. Every home page
+ * visit reads them, so serving them from KV keeps Neon asleep. Staff edits
+ * delete the key; the long TTL is only a safety net.
+ */
+const SHOWCASE_TTL_SECONDS = 24 * 60 * 60;
+const showcaseKey = (clinicId: string) => `showcase:${clinicId}`;
+
+export async function getCachedShowcase<T>(env: Env, clinicId: string): Promise<T | null> {
+  return env.CACHE.get<T>(showcaseKey(clinicId), "json");
+}
+
+export async function putCachedShowcase(env: Env, clinicId: string, value: unknown) {
+  await env.CACHE.put(showcaseKey(clinicId), JSON.stringify(value), { expirationTtl: SHOWCASE_TTL_SECONDS });
+}
+
+/** Call after any staff change to the cards. */
+export async function clearShowcaseCache(env: Env, clinicId: string) {
+  await env.CACHE.delete(showcaseKey(clinicId));
+}

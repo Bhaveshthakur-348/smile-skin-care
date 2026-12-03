@@ -50,17 +50,24 @@ export function sendReminders(env: Env) {
  */
 export function backupDatabases(env: Env) {
   return forEachClinic(env, "backup", async (clinic, sql) => {
-    const [appointments, slotCounters, staff, gallery] = await Promise.all([
+    const [appointments, slotCounters, staff, gallery, showcase] = await Promise.all([
       sql`SELECT * FROM appointments`,
       sql`SELECT * FROM slot_counters`,
       sql`SELECT id, username, name, password_hash, created_at FROM staff_users`,
       sql`SELECT * FROM gallery_items`,
+      sql`SELECT * FROM showcase_items`,
     ]);
     const today = todayIST();
     const body = JSON.stringify({
       clinic: clinic.id,
       createdAt: new Date().toISOString(),
-      tables: { appointments, slot_counters: slotCounters, staff_users: staff, gallery_items: gallery },
+      tables: {
+        appointments,
+        slot_counters: slotCounters,
+        staff_users: staff,
+        gallery_items: gallery,
+        showcase_items: showcase,
+      },
     });
     await env.MEDIA.put(`backups/${clinic.id}/${today}.json`, body, { httpMetadata: { contentType: "application/json" } });
 

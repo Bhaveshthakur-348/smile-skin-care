@@ -3,7 +3,7 @@
  * these, so a backend change that breaks the frontend fails at compile time.
  */
 import type { SlotId } from "./clinics";
-import type { APPOINTMENT_STATUSES } from "./schemas";
+import type { APPOINTMENT_STATUSES, SHOWCASE_ICONS, SHOWCASE_KINDS } from "./schemas";
 
 export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number];
 
@@ -58,6 +58,32 @@ export interface GalleryItem {
   beforeUrl: string;
   afterUrl: string;
   createdAt: string;
+}
+
+export type ShowcaseKind = (typeof SHOWCASE_KINDS)[number];
+export type ShowcaseIcon = (typeof SHOWCASE_ICONS)[number];
+
+/** A card in the home page "Signature treatments & programmes" carousel. */
+export interface ShowcaseCard {
+  id: string;
+  kind: ShowcaseKind;
+  /** Short label in the pill at the top of the card. */
+  tag: string;
+  icon: ShowcaseIcon;
+  /** Headline line 1 (regular) and line 2 (italic, may be empty). */
+  headline1: string;
+  headline2: string;
+  summary: string;
+  benefits: string[];
+  /** Programmes: plan length, e.g. "6 visits · 12 weeks". Empty when not used. */
+  duration: string;
+  /** Background photo, or null to use the tinted fallback. */
+  imageUrl: string | null;
+  /** Lower numbers show first (left). */
+  position: number;
+  /** Hidden cards are kept in the dashboard but not shown on the website. */
+  published: boolean;
+  updatedAt: string;
 }
 
 export interface ChangesResponse {

@@ -13,6 +13,8 @@
  * Adding a clinic = add an entry below + create its Neon DB + set its secret.
  */
 
+import type { ShowcaseIcon } from "./types";
+
 export type SlotId = "morning" | "afternoon" | "evening";
 
 export interface SlotConfig {
@@ -29,6 +31,24 @@ export interface ServiceConfig {
   description: string;
   /** Name of a lucide-react icon, resolved in the web app (keeps this file framework-free). */
   icon: "sparkles" | "droplet" | "sun" | "scissors" | "shield" | "heart";
+}
+
+/**
+ * Ready-made text for the home page "Signature treatments & programmes" cards.
+ *
+ * The live cards are stored in the clinic's database and edited by staff at
+ * /admin/showcase/. These are only offered there as a one-click starting point
+ * ("Add starter cards") when the clinic has no cards yet.
+ */
+export interface ShowcaseStarter {
+  tag: string;
+  icon: ShowcaseIcon;
+  /** Two-line headline. The second line is set in italics. */
+  headline: [string, string];
+  summary: string;
+  benefits: string[];
+  /** Programmes only: plan length, e.g. "6 visits · 12 weeks". */
+  duration?: string;
 }
 
 export interface ClinicConfig {
@@ -61,6 +81,11 @@ export interface ClinicConfig {
   /** How many days ahead patients can book. */
   bookingWindowDays: number;
   services: ServiceConfig[];
+  /** Starter text for the home page cards (see ShowcaseStarter). */
+  starterShowcase: {
+    specialties: ShowcaseStarter[];
+    programmes: ShowcaseStarter[];
+  };
 }
 
 const DEFAULT_SLOTS: SlotConfig[] = [
@@ -102,6 +127,105 @@ export const CLINICS: Record<string, ClinicConfig> = {
       { title: "Hydration & Glow", description: "Hydrafacials and skin-boosters for dull, dehydrated skin.", icon: "droplet" },
       { title: "Anti-ageing", description: "Fine lines, wrinkles and sagging addressed with proven methods.", icon: "heart" },
     ],
+    starterShowcase: {
+      specialties: [
+        {
+          tag: "Chemical Peels",
+          icon: "flask",
+          headline: ["Clearer skin,", "one layer at a time"],
+          summary:
+            "Medical-grade glycolic, salicylic and mandelic peels, chosen for your skin type after an examination. Used for active acne, post-acne marks, tanning and dull skin. The doctor sets the strength and the gap between sessions.",
+          benefits: ["Helps acne, marks and uneven tone", "About 30 minutes, back to work the same day", "Strength adjusted for Indian skin"],
+        },
+        {
+          tag: "Microneedling + PRP",
+          icon: "syringe",
+          headline: ["Smoother scars,", "rebuilt from within"],
+          summary:
+            "Fine needles make controlled micro-channels that prompt the skin to rebuild collagen. Often combined with PRP from your own blood to improve acne scars, open pores and texture over a few sessions.",
+          benefits: ["Targets acne scars and open pores", "Uses your own platelets, no fillers", "Mild redness for a day or two"],
+        },
+        {
+          tag: "Laser Hair Reduction",
+          icon: "zap",
+          headline: ["Less shaving,", "longer smoothness"],
+          summary:
+            "A diode laser weakens hair follicles so hair grows back finer and slower. Settings are matched to your skin and hair colour, and a cooling tip keeps sessions comfortable. Most people need six to eight sessions.",
+          benefits: ["Face, underarms, arms, legs and more", "Cooling tip for comfortable sessions", "Safe settings for darker skin"],
+        },
+        {
+          tag: "Hydrafacial",
+          icon: "droplet",
+          headline: ["Deep cleanse,", "instant glow"],
+          summary:
+            "A multi-step facial that cleanses, gently exfoliates, extracts and then infuses hydrating serums. A good choice before an event, or as monthly upkeep for oily or dehydrated skin.",
+          benefits: ["Visible glow the same day", "No peeling or downtime", "Suits oily and dry skin alike"],
+        },
+        {
+          tag: "Pigmentation Laser",
+          icon: "sun",
+          headline: ["Even tone,", "fewer dark spots"],
+          summary:
+            "A Q-switched laser breaks up excess pigment in sun spots, freckles and some birthmarks. For melasma it is used gently and only alongside sun protection and creams, because the right pace matters more than speed.",
+          benefits: ["Treats sun spots and freckles", "Gentle protocol for melasma", "Short sessions, minimal downtime"],
+        },
+        {
+          tag: "Hair PRP",
+          icon: "sprout",
+          headline: ["Stronger roots,", "fuller hair"],
+          summary:
+            "Platelet-rich plasma from your own blood is placed into the scalp to support weak hair follicles. It works best started early and combined with treatment for the cause of the hair fall.",
+          benefits: ["Supports thinning and early hair loss", "Made from your own blood", "Paired with a proper diagnosis"],
+        },
+      ],
+      programmes: [
+        {
+          tag: "Acne Clear",
+          icon: "sparkles",
+          duration: "6 visits · 12 weeks",
+          headline: ["Calm breakouts,", "and keep them away"],
+          summary:
+            "A step-by-step plan for moderate acne: prescription treatment, peels at the right intervals and a simple home routine. Each visit checks progress and adjusts the plan, so results last after the programme ends.",
+          benefits: ["Medicines, peels and routine in one plan", "Progress photos at every visit", "Scar plan once acne settles"],
+        },
+        {
+          tag: "Pigment Reset",
+          icon: "sun",
+          duration: "5 visits · 16 weeks",
+          headline: ["Brighter, even skin,", "at a safe pace"],
+          summary:
+            "For melasma, tanning and stubborn patches. It combines prescription creams, gentle peels or laser where suitable, and daily sun protection, with regular reviews to avoid rebound darkening.",
+          benefits: ["Pigment type diagnosed first", "Gentle steps to avoid rebound", "A sun-protection plan you can keep"],
+        },
+        {
+          tag: "Hair Restore",
+          icon: "sprout",
+          duration: "4 PRP sessions · 4 months",
+          headline: ["Less hair fall,", "more regrowth"],
+          summary:
+            "Starts by finding the cause, with blood tests and a scalp examination where needed, then pairs medical treatment with monthly PRP. Scalp photos are compared each month so you can see the change.",
+          benefits: ["Cause-first diagnosis", "Medical treatment plus PRP", "Monthly progress photos"],
+        },
+        {
+          tag: "Bridal Glow",
+          icon: "gem",
+          duration: "4 visits · 8 weeks",
+          headline: ["Wedding-ready skin,", "planned ahead"],
+          summary:
+            "A calm, planned run-up to the big day: peels and Hydrafacials timed so your skin is at its best on the date, with nothing new tried in the final week. Ideally started two months ahead.",
+          benefits: ["Timed to your wedding date", "No risky last-minute treatments", "Add-ons for hands and back"],
+        },
+        {
+          tag: "Age Well",
+          icon: "heart",
+          duration: "3 visits · 12 weeks",
+          headline: ["Firmer skin,", "still naturally you"],
+          summary:
+            "Fine lines and early sagging treated with collagen-building procedures, skin boosters and a proven home routine with sunscreen and retinoids. Results stay subtle, so you still look like yourself.",
+          benefits: ["Collagen-building procedures", "Subtle, natural-looking results", "A routine to keep the effect"],
+        },
+      ],
+    },
   },
 };
 
