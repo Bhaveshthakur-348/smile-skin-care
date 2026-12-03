@@ -49,10 +49,10 @@ export const SHOWCASE_ICON_LABELS: Record<ShowcaseIcon, string> = {
  * white text to pass contrast.
  */
 const TONES: Array<[base: string, glow: string]> = [
-  ["oklch(0.35 0.06 188)", "oklch(0.56 0.08 175)"], // aloe teal
-  ["oklch(0.38 0.07 28)", "oklch(0.64 0.09 35)"], // calamine clay
-  ["oklch(0.36 0.04 65)", "oklch(0.6 0.06 75)"], // warm sand
-  ["oklch(0.33 0.04 230)", "oklch(0.55 0.06 210)"], // slate
+  ["oklch(0.34 0.04 40)", "oklch(0.58 0.06 50)"], // cocoa
+  ["oklch(0.42 0.05 55)", "oklch(0.7 0.06 65)"], // warm sand
+  ["oklch(0.36 0.05 30)", "oklch(0.62 0.07 35)"], // clay
+  ["oklch(0.32 0.02 60)", "oklch(0.56 0.03 70)"], // taupe
 ];
 
 interface BackgroundProps {

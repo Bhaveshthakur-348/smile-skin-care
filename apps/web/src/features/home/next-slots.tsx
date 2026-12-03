@@ -27,7 +27,7 @@ export function NextSlots() {
   const { data, isPending, isError } = useAvailability(date);
 
   return (
-    <div className="rounded-2xl border bg-card p-5 shadow-[0_1px_0_0_var(--border),0_12px_32px_-16px_oklch(0.3_0.05_190/0.25)] sm:p-6">
+    <div className="rounded-2xl border bg-card p-5 shadow-[0_1px_0_0_var(--border),0_12px_32px_-16px_oklch(0.3_0.04_40/0.22)] sm:p-6">
       <div className="mb-4 flex items-baseline justify-between gap-3">
         <h2 className="text-lg font-semibold">
           {date ? `Seats for ${formatDisplayDate(date, { weekday: "long" })}` : "Seats tomorrow"}

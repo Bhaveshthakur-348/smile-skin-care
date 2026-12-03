@@ -115,7 +115,7 @@ export const CLINICS: Record<string, ClinicConfig> = {
       address: "2nd Floor, Example Plaza, MG Road, Pune 411001",
       mapEmbedUrl: "https://www.google.com/maps?q=MG+Road+Pune&output=embed",
     },
-    brandColor: "oklch(0.55 0.13 175)",
+    brandColor: "oklch(0.38 0.05 35)",
     slots: DEFAULT_SLOTS,
     closedWeekdays: [0],
     bookingWindowDays: 14,
